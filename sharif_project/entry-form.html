@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharif Pharma - Collection Entry</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { 
+            background: radial-gradient(circle at top right, #3b82f6, transparent),
+                        radial-gradient(circle at bottom left, #2dd4bf, transparent), #f8fafc;
+            min-height: 100vh; font-family: 'Inter', sans-serif;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .premium-card { 
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px);
+            border: 1px solid #ffffff; border-radius: 35px;
+            box-shadow: 0 20px 40px -10px rgba(59, 130, 246, 0.15);
+            width: 95%; max-width: 420px;
+        }
+        .custom-input { background: #fdfdfd; border: 1.5px solid #e2e8f0; border-radius: 15px; transition: all 0.3s ease; }
+        .custom-input:focus { border-color: #3b82f6; background: #fff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05); }
+        .save-btn {
+            width: 110px; height: 110px;
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            color: white; border-radius: 50%; font-weight: 900;
+            border: 6px solid #ffffff; box-shadow: 0 15px 30px rgba(30, 64, 175, 0.3);
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .save-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .status-badge { font-size: 10px; font-weight: 900; padding: 5px 12px; border-radius: 20px; text-transform: uppercase; }
+        .online-bg { background: #dcfce7; color: #15803d; }
+        .offline-bg { background: #fee2e2; color: #b91c1c; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-xl font-bold shadow-2xl opacity-0 z-50 transition-all duration-500 text-sm">
+        🚀 DATA SECURED!
+    </div>
+
+    <div class="premium-card p-6 md:p-8 animate__animated animate__zoomIn">
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex gap-2">
+                <button onclick="location.href='details.html'" class="bg-white p-2 px-3 rounded-lg border text-[10px] font-bold">BACK</button>
+                <button onclick="location.href='index.html'" class="bg-white p-2 px-3 rounded-lg border text-blue-600"><i class="fa-solid fa-house"></i></button>
+            </div>
+            <div id="net-status" class="status-badge online-bg">Online</div>
+        </div>
+
+        <div class="text-center mb-6">
+            <h1 class="text-xl font-black text-slate-800 tracking-tight uppercase">Collection Entry</h1>
+            <div id="sync-pill" class="hidden mt-2 text-[10px] bg-blue-600 text-white px-3 py-1 rounded-full animate-pulse mx-auto w-fit">
+                Syncing <span id="pending-count">0</span> items...
+            </div>
+            <div class="mt-4 inline-flex flex-col items-center bg-slate-900 text-white px-8 py-3 rounded-[20px] shadow-xl">
+                <span id="display-group" class="text-2xl font-black italic uppercase">GB-12</span>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <input type="date" id="entry-date" class="custom-input w-full p-3.5 text-slate-700 font-bold outline-none">
+            <input list="customer-list" id="cust-name" class="custom-input w-full p-3.5 text-slate-700 font-bold outline-none" placeholder="Search pharmacy...">
+            <datalist id="customer-list"></datalist>
+
+            <div class="grid grid-cols-2 gap-3">
+                <input type="number" id="pay-received" class="custom-input w-full p-3.5 text-blue-600 font-black text-xl outline-none" placeholder="Amount">
+                <input type="number" id="inv-value" class="custom-input w-full p-3.5 text-slate-500 font-bold outline-none" placeholder="Inv. No">
+            </div>
+        </div>
+
+        <div class="mt-8 flex justify-center">
+            <button id="saveBtn" class="save-btn">SAVE</button>
+        </div>
+    </div>
+
+    <script>
+        // --- সার্ভিস ওয়ার্কার রেজিস্ট্রেশন (অফলাইন সাপোর্টের জন্য এটি জরুরি) ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('Service Worker Registered!'))
+                    .catch(err => console.error('Registration Failed!', err));
+            });
+        }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzwqWUuMyW8piPhkFRhcpnmcpbu_0-lvk",
+            authDomain: "sharif-pharma.firebaseapp.com",
+            projectId: "sharif-pharma",
+            storageBucket: "sharif-pharma.firebasestorage.app",
+            messagingSenderId: "867521349666",
+            appId: "1:867521349666:web:a8d139d5c41690e910227b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Firebase অফলাইন সাপোর্ট সচল করা
+        enableIndexedDbPersistence(db).catch(err => console.error("Persistence failed", err));
+
+        const customerDatabase = { "GB-12": ["Sheba Pharmacy", "Jisan Pharmacy", "Kajol Pharmacy", "Ayat Pharmacy", "Bondhuali Pharmacy", "Sarker Pharmacy", "Naim Niyama Pharmacy", "Moon Pharmacy", "Zisan Medical", "Monalisa Pharmacy", "Shumon Pharmacy", "Sultan Pharmacy", "Ambia Pharmacy", "Medicine Corner", "Shaha Trading", "Well pharma", "Zuwel Pharmacy", "Kamal Pharmacy", "Mondol Pharmacy", "Erfan Pharmacy", "Dnt4 Pharmacy", "Gaibandha Pharma", "Shahin Pharmacy", "Ar Pharmacy", "maa Pharmacy"], "GB-13": ["Sheba Pharmacy", "Jisan Pharmacy", "Kajol Pharmacy", "Ayat Pharmacy", "Bondhuali Pharmacy", "Sarker Pharmacy", "Naim Niyama Pharmacy", "Moon Pharmacy", "Zisan Medical", "Monalisa Pharmacy", "Shumon Pharmacy", "Sultan Pharmacy", "Ambia Pharmacy", "Medicine Corner", "Shaha Trading", "Zuwel Pharmacy", "Kamal Pharmacy", "Rakib Pharmacy", "Mondol Pharmacy traffic mor", "Mondol Pharmacy mather hat", "Erfan Pharmacy", "Dnt4 Pharmacy", "Gaibandha Pharma", "Shahin Pharmacy", "Kona Pharmacy", "Khadiza Pharmacy", "Master Pharmacy", "Ar Pharmacy", "maa Pharmacy"], "GB-22": ["Milon Pharmacy (Dcc)", "Shathi Medical Store(Dcc)", "Mahmuda Pharmacy(Dcc)", "Maa Medical Store", "New Medi Point", "Uposom Ousodhhaloy", "Bolaka Pharmacy(Dcc)", "Nayem Pharmacy(Dcc)", "Siyam Pharmacy", "Nurunnobi Dental(Dcc)", "Biyozid Medicine Corner", "Ruman Pharmacy(Dcc)", "Abc Pharmacy(Dcc)", "Maa Shakila Medical Store", "Sarker Pharmacy", "Shoumo Medical", "Bismillah Pharmacy", "Shopno Phaarmacy", "Asha Akther Juthi Pharmacy", "Asha Medical Store", "Raisha Phrmacy", "Nahid Medical", "Jamil Pharmacy", "Ahsan Medical Store", "Anik Pharmacy", "Maa Baba Medical Store(Dcc)", "boss", "Suborna medical", "M/S A.G Dayoni pharmacy", "sumaya Pharmacy", "Habiba pharmacy", "shulov pharmacy", "master pharmacy", "Rizu pharmacy", "shamim dr.", "Aysha pharmacy", "pranto pharmacy", "khondoker pharmacy"], "GB-23": ["Rani Medical Hall", "Chowdhori pharmacy", "S.S Medicine", "Uddin Medical Hall", "Bismillah Pharmacy", "Sathi Medical Hall (Dcc)", "R.K. Trading (Dcc)", "Badas Pharmacy", "Ifa Pharmacy (Dcc)", "Nusrat Medical Store (Dcc)", "Khondoker Pharmacy", "Laizu Pharmacy", "Nisat Pharmacy", "Jaman Medical Store", "Rifet Pharmacy", "Jamuna Medical", "Arif Medical Hall", "Sarker Pharmacy", "Taher Pharmacy", "Shoikot Pharma", "Rizu pharmacy", "Ohi pharmacy", "Masud pharmacy", "Maa babar doya medical", "munna medical", "Habiba medical hall", "Rafi pharmacy", "s.k.s pharmacy", "niloy medical", "Z-PHARMA", "Sabid pharmacy", "Shosthi pharmacy", "Shaju D.Sarker medical", "Boss", "Sabid", "Shopon pharmacy", "Mashiur pharmacy", "Maleka pharmacy", "Ali pharmacy"], "GB-26": ["Adib Pharma", "Al-Sifa Pharmacy", "Apex Medical"], "Office": ["Direct Cash", "Office Collection"] };
+
+        const params = new URLSearchParams(window.location.search);
+        const selectedGroup = params.get('group') || "GB-12";
+        document.getElementById('display-group').innerText = selectedGroup;
+
+        window.onload = () => {
+            document.getElementById('entry-date').value = new Date().toISOString().split('T')[0];
+            const names = customerDatabase[selectedGroup] || ["Others"];
+            document.getElementById('customer-list').innerHTML = names.sort().map(n => `<option value="${n}">`).join('');
+            checkConnectivity();
+        };
+
+        const getPending = () => JSON.parse(localStorage.getItem('sharif_offline_coll')) || [];
+        const savePending = (data) => localStorage.setItem('sharif_offline_coll', JSON.stringify(data));
+
+        function checkConnectivity() {
+            const status = document.getElementById('net-status');
+            if(navigator.onLine) {
+                status.innerText = "Online"; status.className = "status-badge online-bg";
+                syncOfflineData();
+            } else {
+                status.innerText = "Offline Mode"; status.className = "status-badge offline-bg";
+            }
+        }
+        window.addEventListener('online', checkConnectivity);
+        window.addEventListener('offline', checkConnectivity);
+
+        async function syncOfflineData() {
+            let pending = getPending();
+            if(pending.length === 0) return;
+            document.getElementById('sync-pill').classList.remove('hidden');
+            document.getElementById('pending-count').innerText = pending.length;
+            for(const item of pending) {
+                try {
+                    await addDoc(collection(db, "sharif_collection"), { ...item, timestamp: serverTimestamp() });
+                } catch(e) { console.log(e); break; }
+            }
+            localStorage.removeItem('sharif_offline_coll');
+            document.getElementById('sync-pill').classList.add('hidden');
+            showToast("✅ Offline Data Synced!");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = '1';
+            setTimeout(() => t.style.opacity = '0', 3000);
+        }
+
+        document.getElementById('saveBtn').onclick = async () => {
+            const name = document.getElementById('cust-name').value.trim();
+            const amount = document.getElementById('pay-received').value;
+            const rawDate = document.getElementById('entry-date').value;
+
+            if(!name || !amount) return alert("❌ Fill Name & Amount!");
+
+            const [y, m, d] = rawDate.split('-');
+            const dataObj = {
+                group: selectedGroup,
+                type: 'collection',
+                name: name,
+                amount: parseFloat(amount),
+                invoice: document.getElementById('inv-value').value || 0,
+                date: `${m}/${d}/${y}`
+            };
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+
+            if(navigator.onLine) {
+                try {
+                    await addDoc(collection(db, "sharif_collection"), { ...dataObj, timestamp: serverTimestamp() });
+                    showToast("🚀 Saved Online!");
+                } catch(e) {
+                    let pending = getPending();
+                    pending.push(dataObj);
+                    savePending(pending);
+                    showToast("💾 Saved Locally (Error Fallback)");
+                }
+            } else {
+                let pending = getPending();
+                pending.push(dataObj);
+                savePending(pending);
+                showToast("💾 Saved Locally (Offline)");
+            }
+
+            document.getElementById('cust-name').value = "";
+            document.getElementById('pay-received').value = "";
+            document.getElementById('inv-value').value = "";
+            btn.disabled = false;
+            document.getElementById('cust-name').focus();
+        };
+    </script>
+</body>
+</html>

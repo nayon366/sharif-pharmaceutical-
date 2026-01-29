@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharif Pharma - Payout Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: radial-gradient(circle at top right, #fca5a5, transparent),
+                        radial-gradient(circle at bottom left, #f1f5f9, transparent),
+                        #f8fafc;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .premium-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border: 2px solid #ffffff;
+            border-radius: 40px;
+            box-shadow: 0 30px 60px -15px rgba(220, 38, 38, 0.15);
+            width: 95%; max-width: 450px;
+        }
+        .custom-input, .custom-select {
+            background: #ffffff;
+            border: 2px solid #f1f5f9;
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .custom-input:focus, .custom-select:focus {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+        }
+        .pay-btn {
+            width: 130px; height: 130px;
+            background: linear-gradient(135deg, #dc2626, #7c3aed);
+            color: white; border-radius: 50%; font-weight: 900;
+            border: 8px solid #ffffff; box-shadow: 0 20px 40px rgba(220, 38, 38, 0.3);
+            cursor: pointer; transition: all 0.4s ease;
+        }
+        .pay-btn:active { transform: scale(0.9); }
+
+        /* স্ট্যাটাস ইন্ডিকেটর */
+        .status-badge { font-size: 10px; font-weight: 900; padding: 5px 12px; border-radius: 20px; text-transform: uppercase; }
+        .online-bg { background: #dcfce7; color: #15803d; }
+        .offline-bg { background: #fee2e2; color: #b91c1c; }
+        
+        input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; filter: invert(0.2); }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="toast" class="fixed top-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-full font-black shadow-2xl opacity-0 z-50 transition-all duration-500 text-sm">
+        ✅ ENTRY SECURED!
+    </div>
+
+    <div class="premium-card p-6 md:p-10 animate__animated animate__fadeInUp">
+        
+        <div class="flex justify-between items-center mb-8">
+            <div class="flex gap-2">
+                <button onclick="location.href='index.html'" class="bg-white p-2 px-4 rounded-xl font-black text-[10px] shadow-sm border border-slate-100 flex items-center gap-1 text-slate-600">
+                    <i class="fa-solid fa-house text-red-500"></i> HOME
+                </button>
+            </div>
+            <div id="net-status" class="status-badge online-bg">Online</div>
+        </div>
+
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">DAILY LOG <span class="text-red-600 italic">PAID</span></h1>
+            <div id="sync-pill" class="hidden mt-2 text-[10px] bg-red-600 text-white px-3 py-1 rounded-full animate-pulse mx-auto w-fit">
+                Syncing <span id="pending-count">0</span> items...
+            </div>
+        </div>
+
+        <div class="space-y-5">
+            <div>
+                <label class="text-[10px] font-black text-slate-400 uppercase mb-1 block ml-1">Select Date</label>
+                <input type="date" id="p-date" class="custom-input w-full p-4 text-slate-700 font-bold outline-none shadow-sm">
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-slate-400 uppercase mb-1 block ml-1">Payout Head</label>
+                <select id="p-group" class="custom-select w-full p-4 text-slate-700 font-bold outline-none cursor-pointer">
+                    <option value="GB-12">GB-12</option>
+                    <option value="GB-13">GB-13</option>
+                    <option value="GB-22">GB-22</option>
+                    <option value="GB-23">GB-23</option>
+                    <option value="Office">Office Expense</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Others">Others</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-slate-400 uppercase mb-1 block ml-1">Amount (TK)</label>
+                <input type="number" id="p-amount" class="custom-input w-full p-5 text-red-600 font-black text-3xl outline-none shadow-sm" placeholder="0">
+            </div>
+        </div>
+
+        <div class="mt-10 flex justify-center">
+            <button id="payBtn" class="pay-btn uppercase">PAY</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzwqWUuMyW8piPhkFRhcpnmcpbu_0-lvk",
+            authDomain: "sharif-pharma.firebaseapp.com",
+            projectId: "sharif-pharma",
+            storageBucket: "sharif-pharma.firebasestorage.app",
+            messagingSenderId: "867521349666",
+            appId: "1:867521349666:web:a8d139d5c41690e910227b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- তারিখ সেট ও কানেকশন চেক ---
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('p-date').value = new Date().toISOString().split('T')[0];
+            checkConnectivity();
+        });
+
+        // --- অফলাইন লজিক ---
+        const getPending = () => JSON.parse(localStorage.getItem('sharif_offline_paid')) || [];
+        const savePending = (data) => localStorage.setItem('sharif_offline_paid', JSON.stringify(data));
+
+        function checkConnectivity() {
+            const status = document.getElementById('net-status');
+            if(navigator.onLine) {
+                status.innerText = "Online"; status.className = "status-badge online-bg";
+                syncOfflineData();
+            } else {
+                status.innerText = "Offline Mode"; status.className = "status-badge offline-bg";
+            }
+        }
+        window.addEventListener('online', checkConnectivity);
+        window.addEventListener('offline', checkConnectivity);
+
+        async function syncOfflineData() {
+            let pending = getPending();
+            if(pending.length === 0) return;
+
+            document.getElementById('sync-pill').classList.remove('hidden');
+            document.getElementById('pending-count').innerText = pending.length;
+
+            for(const item of pending) {
+                try {
+                    await addDoc(collection(db, "sharif_collection"), { ...item, timestamp: serverTimestamp() });
+                } catch(e) { console.log(e); break; }
+            }
+            localStorage.removeItem('sharif_offline_paid');
+            document.getElementById('sync-pill').classList.add('hidden');
+            showToast("✅ Offline Data Synced!");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg; t.style.opacity = '1';
+            setTimeout(() => t.style.opacity = '0', 3000);
+        }
+
+        // --- মেইন সেভ ফাংশন ---
+        document.getElementById('payBtn').onclick = async () => {
+            const rawDate = document.getElementById('p-date').value;
+            const group = document.getElementById('p-group').value;
+            const amount = document.getElementById('p-amount').value;
+
+            if(!rawDate || !amount || amount <= 0) return alert("❌ Fill Date & Amount!");
+
+            const [y, m, d] = rawDate.split('-');
+            const dataObj = {
+                group: group,
+                type: 'paid',
+                name: "Paid Entry",
+                amount: parseFloat(amount),
+                date: `${m}/${d}/${y}`
+            };
+
+            const btn = document.getElementById('payBtn');
+            btn.disabled = true;
+
+            if(navigator.onLine) {
+                try {
+                    await addDoc(collection(db, "sharif_collection"), { ...dataObj, timestamp: serverTimestamp() });
+                    showToast("🚀 Paid Online!");
+                } catch(e) { alert("Error: " + e.message); }
+            } else {
+                let pending = getPending();
+                pending.push(dataObj);
+                savePending(pending);
+                showToast("💾 Saved Offline!");
+            }
+
+            document.getElementById('p-amount').value = "";
+            btn.disabled = false;
+            document.getElementById('p-amount').focus();
+        };
+    </script>
+</body>
+</html>

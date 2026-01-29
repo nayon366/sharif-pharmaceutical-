@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharif Pharma - Professional Summary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #f1f5f9; font-family: 'Arial', sans-serif; }
+        
+        /* আপনার স্ক্রিনশটের মতো বর্ডার স্টাইল */
+        table { border-collapse: collapse; width: 100%; background: white; margin-top: 10px; }
+        th, td { border: 1px solid #000 !important; padding: 12px 10px; font-size: 13px; color: #000; }
+        th { background: #f2f2f2; font-weight: bold; text-align: left; text-transform: uppercase; }
+        
+        .subtotal-row td { font-weight: bold; background: #fafafa; font-style: italic; border-top: 2px solid #000 !important; }
+        .group-header-row td { background: #e8e8e8; font-weight: bold; text-align: center; font-size: 14px; }
+
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white; padding: 0; }
+            .report-container { box-shadow: none; border: none; width: 100%; max-width: 100%; padding: 20px; }
+        }
+    </style>
+</head>
+<body class="p-2 md:p-8">
+
+    <div class="max-w-5xl mx-auto bg-white p-4 md:p-10 shadow-2xl report-container rounded-xl">
+        <div class="flex justify-between items-center mb-6 no-print">
+            <a href="index.html" class="bg-gray-100 px-4 py-2 rounded text-[10px] font-bold uppercase border border-gray-300">← Back Home</a>
+            <button onclick="window.print()" class="bg-black text-white px-5 py-2 rounded text-[10px] font-bold uppercase shadow-lg">
+                <i class="fa-solid fa-file-pdf mr-2"></i> Print / Save PDF
+            </button>
+        </div>
+
+        <div class="bg-gray-50 p-6 rounded-xl mb-8 no-print border border-gray-200">
+            <h3 class="text-xs font-bold uppercase mb-4 text-gray-500">Search Filters</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div class="flex flex-col">
+                    <label class="text-[10px] font-bold mb-1">From Date</label>
+                    <input type="date" id="start-date" class="p-3 border border-gray-300 rounded outline-none font-bold">
+                </div>
+                <div class="flex flex-col">
+                    <label class="text-[10px] font-bold mb-1">To Date</label>
+                    <input type="date" id="end-date" class="p-3 border border-gray-300 rounded outline-none font-bold">
+                </div>
+                <div class="flex flex-col">
+                    <label class="text-[10px] font-bold mb-1">Group Filter</label>
+                    <select id="group-filter" class="p-3 border border-gray-300 rounded outline-none font-bold">
+                        <option value="All">All Groups</option>
+                        <option value="GB-12">GB-12</option>
+                        <option value="GB-22">GB-22</option>
+                        <option value="GB-23">GB-23</option>
+                        <option value="GB-26">GB-26</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="generateSummaryReport()" class="w-full bg-blue-700 hover:bg-blue-800 text-white p-4 rounded font-bold uppercase text-xs transition-all">
+                Generate Group-wise Summary
+            </button>
+        </div>
+
+        <div id="print-area">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold uppercase">Sharif Pharmaceuticals Ltd.</h1>
+                <p class="text-sm font-bold text-gray-600">Customer Collection Summary Report</p>
+                <p id="date-range-display" class="text-[11px] mt-1 italic"></p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%; text-align: center;">SL</th>
+                        <th style="width: 50%;">Customer (Pharmacy) Name</th>
+                        <th style="width: 20%; text-align: center;">Total Entries</th>
+                        <th style="width: 20%; text-align: right;">Total Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="report-body">
+                    <tr><td colspan="4" style="text-align: center; padding: 50px; color: #777; border: 1px solid #000;">Please select date range and click generate.</td></tr>
+                </tbody>
+            </table>
+
+            <div id="grand-total-box" class="hidden mt-6 border-2 border-black p-4 bg-gray-50 flex justify-between items-center">
+                <span class="text-lg font-bold uppercase">Grand Total Collection:</span>
+                <span id="grand-val" class="text-2xl font-black">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzwqWUuMyW8piPhkFRhcpnmcpbu_0-lvk",
+            authDomain: "sharif-pharma.firebaseapp.com",
+            projectId: "sharif-pharma",
+            storageBucket: "sharif-pharma.firebasestorage.app",
+            messagingSenderId: "867521349666",
+            appId: "1:867521349666:web:a8d139d5c41690e910227b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        window.generateSummaryReport = async () => {
+            const list = document.getElementById('report-body');
+            const sDate = document.getElementById('start-date').value;
+            const eDate = document.getElementById('end-date').value;
+            const selectedGroup = document.getElementById('group-filter').value;
+
+            if(!sDate || !eDate) return alert("Please select date range!");
+
+            document.getElementById('date-range-display').innerText = `Period: ${sDate} to ${eDate}`;
+            list.innerHTML = '<tr><td colspan="4" style="text-align: center; border: 1px solid #000;">Processing Data...</td></tr>';
+
+            try {
+                const snap = await getDocs(collection(db, "sharif_collection"));
+                let summaryData = {}; // গ্রুপ অনুযায়ী ডাটা সাজানোর জন্য
+                let grandTotal = 0;
+
+                snap.forEach(s => {
+                    const d = s.data();
+                    if(d.type === 'collection') {
+                        const dbDate = d.date ? d.date.toString().trim() : "";
+                        let cleanDate = dbDate.includes('/') ? `${dbDate.split('/')[2]}-${dbDate.split('/')[0].padStart(2,'0')}-${dbDate.split('/')[1].padStart(2,'0')}` : dbDate;
+
+                        if(cleanDate >= sDate && cleanDate <= eDate) {
+                            const group = d.group || "Unknown";
+                            if(selectedGroup !== "All" && group !== selectedGroup) return;
+
+                            const pharmacy = d.name.trim().toUpperCase();
+                            const amount = Number(d.amount) || 0;
+
+                            if(!summaryData[group]) summaryData[group] = {};
+                            
+                            // ফার্মেসির নাম একবার রাখার লজিক (সামারি)
+                            if(!summaryData[group][pharmacy]) {
+                                summaryData[group][pharmacy] = { total: 0, count: 0 };
+                            }
+                            
+                            summaryData[group][pharmacy].total += amount;
+                            summaryData[group][pharmacy].count += 1;
+                            grandTotal += amount;
+                        }
+                    }
+                });
+
+                let html = '';
+                const sortedGroups = Object.keys(summaryData).sort();
+
+                if(sortedGroups.length === 0) {
+                    list.innerHTML = '<tr><td colspan="4" style="text-align: center; border: 1px solid #000; color: red; font-weight: bold;">NO DATA FOUND!</td></tr>';
+                    document.getElementById('grand-total-box').classList.add('hidden');
+                    return;
+                }
+
+                sortedGroups.forEach(group => {
+                    // গ্রুপ হেডার
+                    html += `<tr class="group-header-row"><td colspan="4">GROUP: ${group}</td></tr>`;
+                    
+                    let groupTotal = 0;
+                    let sl = 1;
+                    const pharmacies = summaryData[group];
+
+                    // ফার্মেসিগুলোকে নাম অনুযায়ী সাজানো
+                    const sortedPharmacies = Object.keys(pharmacies).sort();
+
+                    sortedPharmacies.forEach(name => {
+                        html += `
+                            <tr>
+                                <td style="text-align: center;">${sl++}</td>
+                                <td style="font-weight: bold;">${name}</td>
+                                <td style="text-align: center;">${pharmacies[name].count}</td>
+                                <td style="text-align: right; font-weight: bold;">${pharmacies[name].total.toLocaleString()}</td>
+                            </tr>`;
+                        groupTotal += pharmacies[name].total;
+                    });
+
+                    // গ্রুপের সাব-টোটাল (আপনার স্ক্রিনশটের মতো)
+                    html += `
+                        <tr class="subtotal-row">
+                            <td colspan="3" style="text-align: right;">SUB-TOTAL FOR ${group}:</td>
+                            <td style="text-align: right;">${groupTotal.toLocaleString()}</td>
+                        </tr>`;
+                });
+
+                list.innerHTML = html;
+                document.getElementById('grand-total-box').classList.remove('hidden');
+                document.getElementById('grand-val').innerText = "৳ " + grandTotal.toLocaleString();
+
+            } catch (err) {
+                console.error(err);
+                alert("Database Error!");
+            }
+        };
+    </script>
+</body>
+</html>

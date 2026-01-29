@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Details Page - Sharif Pharma</title>
+    
+    <meta name="theme-color" content="#1e40af">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { 
+            background: radial-gradient(circle at top right, #e2e8f0, #f8fafc);
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+        }
+
+        /* স্ট্যাটাস ইন্ডিকেটর স্টাইল */
+        #status-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.4s ease;
+        }
+
+        .status-online { background: #dcfce7; color: #166534; border: 2px solid #86efac; }
+        .status-offline { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 50px;
+            box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.15);
+            border: 1px solid white;
+            width: 95%;
+            max-width: 550px;
+            padding: 40px 30px;
+        }
+
+        .brand-text { font-size: 22px; font-weight: 900; }
+
+        .back-btn {
+            background: #f1f5f9;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e40af;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+        .back-btn:hover { background: #e2e8f0; }
+
+        .group-card {
+            padding: 35px 20px;
+            border-radius: 30px;
+            font-weight: 800;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid transparent;
+        }
+
+        .bg-custom-1 { background: #f8fafc; border: 2px solid #e2e8f0; color: #334155; }
+        .bg-custom-2 { background: #eff6ff; border: 2px solid #dbeafe; color: #1e40af; }
+
+        .group-card:active { transform: scale(0.95); }
+        .group-card i { font-size: 32px; margin-bottom: 12px; }
+        .group-card span { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .icon-blue { color: #3b82f6; }
+        .icon-amber { color: #f59e0b; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="status-indicator" class="status-online">
+        <span class="h-2 w-2 rounded-full bg-current"></span>
+        <span id="status-text">Online</span>
+    </div>
+
+    <div class="glass-card animate__animated animate__fadeInUp">
+        
+        <a href="index.html" class="back-btn shadow-sm">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+        </a>
+
+        <header class="text-center mb-10">
+            <h1 class="brand-text">
+                <span class="text-red-600 italic">SHARIF</span> 
+                <span class="text-blue-700 ml-1">Pharmaceuticals Ltd.</span>
+            </h1>
+            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[4px] mt-1">Select Group Entry</p>
+        </header>
+
+        <div class="grid grid-cols-2 gap-6">
+            
+            <button onclick="goToEntry('GB-22')" class="group-card bg-custom-1 shadow-sm">
+                <i class="fa-solid fa-box-archive icon-blue"></i>
+                <span>GB-22</span>
+            </button>
+
+            <button onclick="goToEntry('GB-23')" class="group-card bg-custom-2 shadow-sm">
+                <i class="fa-solid fa-truck-medical icon-amber"></i>
+                <span>GB-23</span>
+            </button>
+
+            <button onclick="goToEntry('GB-26')" class="group-card bg-custom-2 shadow-sm">
+                <i class="fa-solid fa-flask-vial icon-blue"></i>
+                <span>GB-26</span>
+            </button>
+
+            <button onclick="goToEntry('GB-12')" class="group-card bg-custom-1 shadow-sm">
+                <i class="fa-solid fa-microscope icon-amber"></i>
+                <span>GB-12</span>
+            </button>
+
+        </div>
+
+        <div class="mt-12 text-center">
+            <div class="h-[1px] w-12 bg-slate-200 mx-auto mb-4"></div>
+            <p class="text-[9px] text-slate-300 font-bold uppercase tracking-[5px]">
+                Data Entry Panel
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // আপনার অনুরোধ অনুযায়ী entry-form.html রাখা হলো
+        function goToEntry(groupName) {
+            window.location.href = "entry-form.html?group=" + groupName;
+        }
+
+        // অনলাইন/অফলাইন ইন্ডিকেটর লজিক
+        function updateOnlineStatus() {
+            const statusDiv = document.getElementById('status-indicator');
+            const statusText = document.getElementById('status-text');
+
+            if (navigator.onLine) {
+                statusDiv.className = 'status-online';
+                statusText.innerText = 'Online';
+            } else {
+                statusDiv.className = 'status-offline';
+                statusText.innerText = 'Offline Mode';
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        // সার্ভিস ওয়ার্কার রেজিস্ট্রেশন
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js');
+            });
+        }
+    </script>
+</body>
+</html>
